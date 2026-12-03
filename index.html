@@ -1,0 +1,964 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#080b0e">
+<title>Cidade Livre | Legado Games</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #080b0e;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    touch-action: none;
+}
+
+#game {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #18221e;
+    touch-action: none;
+}
+
+.hud {
+    position: fixed;
+    top: max(20px, env(safe-area-inset-top));
+    left: max(20px, env(safe-area-inset-left));
+    width: 260px;
+    padding: 17px;
+    background: rgba(8, 12, 16, .91);
+    border: 1px solid #39464b;
+    border-radius: 7px;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.logo {
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #f5b52c;
+    margin-bottom: 15px;
+}
+
+.hud p {
+    font-size: 13px;
+    color: #b8c4c8;
+    margin-top: 8px;
+}
+
+.hud strong {
+    color: white;
+}
+
+.mission {
+    margin-top: 15px;
+    padding: 12px;
+    background: #17232a;
+    border-left: 3px solid #f5b52c;
+}
+
+.mission small {
+    color: #f5b52c;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.mission div {
+    font-size: 13px;
+    margin-top: 6px;
+}
+
+.controls {
+    position: fixed;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    left: max(20px, env(safe-area-inset-left));
+    padding: 12px 15px;
+    background: rgba(8, 12, 16, .88);
+    border: 1px solid #39464b;
+    border-radius: 6px;
+    color: #c3ced1;
+    font-size: 12px;
+    line-height: 1.8;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.controls strong {
+    color: #f5b52c;
+}
+
+.actions {
+    position: fixed;
+    top: max(20px, env(safe-area-inset-top));
+    right: max(20px, env(safe-area-inset-right));
+    display: flex;
+    gap: 8px;
+    z-index: 10;
+}
+
+.actions button {
+    padding: 10px 15px;
+    border: 1px solid #59656a;
+    background: rgba(8, 12, 16, .9);
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.actions button:hover {
+    background: #f5b52c;
+    color: #111;
+}
+
+#message {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 22px 30px;
+    background: rgba(8, 12, 16, .94);
+    border: 1px solid #f5b52c;
+    border-radius: 8px;
+    text-align: center;
+    display: none;
+    pointer-events: none;
+    z-index: 20;
+    width: min(90%, 360px);
+}
+
+#message h2 {
+    color: #f5b52c;
+    margin-bottom: 8px;
+}
+
+#message p {
+    color: #c5cdd0;
+    font-size: 13px;
+}
+
+/* CONTROLES PARA CELULAR E TABLET */
+
+.mobile-controls {
+    display: none;
+    position: fixed;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    right: max(18px, env(safe-area-inset-right));
+    z-index: 8;
+    gap: 10px;
+    align-items: end;
+}
+
+.drive-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, 58px);
+    gap: 8px;
+}
+
+.mobile-button {
+    width: 58px;
+    height: 58px;
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 12px;
+    background: rgba(12,18,23,.86);
+    color: white;
+    font-size: 21px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+
+.mobile-button:active,
+.mobile-button.pressed {
+    background: #f5b52c;
+    color: #111;
+    border-color: #f5b52c;
+}
+
+.mobile-button.accelerate {
+    height: 72px;
+    background: rgba(28,75,55,.92);
+}
+
+.mobile-button.brake {
+    height: 58px;
+    background: rgba(91,38,38,.92);
+}
+
+.mobile-button.handbrake {
+    font-size: 12px;
+    height: 42px;
+    grid-column: span 2;
+    background: rgba(45,51,58,.95);
+}
+
+@media (pointer: coarse), (max-width: 800px) {
+    .mobile-controls {
+        display: flex;
+    }
+
+    .controls {
+        display: none;
+    }
+
+    .hud {
+        top: max(10px, env(safe-area-inset-top));
+        left: max(10px, env(safe-area-inset-left));
+        width: 190px;
+        padding: 11px;
+    }
+
+    .logo {
+        font-size: 15px;
+        margin-bottom: 8px;
+    }
+
+    .hud p {
+        font-size: 11px;
+        margin-top: 5px;
+    }
+
+    .mission {
+        margin-top: 8px;
+        padding: 8px;
+    }
+
+    .mission div {
+        font-size: 11px;
+    }
+
+    .actions {
+        top: max(10px, env(safe-area-inset-top));
+        right: max(10px, env(safe-area-inset-right));
+    }
+
+    .actions button {
+        padding: 8px 10px;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 420px) {
+    .hud {
+        width: 155px;
+    }
+
+    .logo {
+        font-size: 12px;
+        letter-spacing: 1px;
+    }
+
+    .hud p {
+        font-size: 10px;
+    }
+
+    .mission small {
+        font-size: 9px;
+    }
+
+    .mobile-button {
+        width: 50px;
+        height: 50px;
+    }
+
+    .drive-buttons {
+        grid-template-columns: repeat(2, 50px);
+    }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    .hud {
+        width: 165px;
+        padding: 8px;
+    }
+
+    .logo {
+        font-size: 12px;
+        margin-bottom: 5px;
+    }
+
+    .hud p {
+        font-size: 10px;
+        margin-top: 4px;
+    }
+
+    .mission {
+        margin-top: 5px;
+        padding: 5px;
+    }
+
+    .mobile-controls {
+        bottom: 8px;
+        right: 8px;
+    }
+
+    .mobile-button {
+        width: 45px;
+        height: 45px;
+    }
+
+    .drive-buttons {
+        grid-template-columns: repeat(2, 45px);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<div class="hud">
+    <div class="logo">LEGADO GAMES</div>
+
+    <p>VEÍCULO: <strong id="vehicle">Sedan</strong></p>
+    <p>VELOCIDADE: <strong id="speed">0 km/h</strong></p>
+    <p>ENTREGAS: <strong id="deliveries">0 / 6</strong></p>
+
+    <div class="mission">
+        <small>OBJETIVO ATUAL</small>
+        <div id="objective">Encontre o primeiro ponto amarelo.</div>
+    </div>
+</div>
+
+<div class="actions">
+    <button id="restart">Reiniciar</button>
+    <button id="fullscreen">Tela cheia</button>
+</div>
+
+<div class="controls">
+    <strong>CONTROLES</strong><br>
+    W / ↑ — Acelerar<br>
+    S / ↓ — Ré e freio<br>
+    A / ← — Virar à esquerda<br>
+    D / → — Virar à direita<br>
+    ESPAÇO — Freio de mão
+</div>
+
+<!-- CONTROLES TOUCH -->
+
+<div class="mobile-controls">
+
+    <div class="drive-buttons">
+        <button class="mobile-button" data-key="a">◀</button>
+        <button class="mobile-button" data-key="d">▶</button>
+        <button class="mobile-button brake" data-key="s">▼</button>
+        <button class="mobile-button accelerate" data-key="w">▲</button>
+        <button class="mobile-button handbrake" data-key=" ">FREIO DE MÃO</button>
+    </div>
+
+</div>
+
+<div id="message">
+    <h2>MISSÃO CONCLUÍDA!</h2>
+    <p>Você completou todas as entregas.</p>
+</div>
+
+<script>
+"use strict";
+
+// CONFIGURAÇÃO DO JOGO
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let WIDTH = window.innerWidth;
+let HEIGHT = window.innerHeight;
+
+const WORLD = 3360;
+const BLOCK = 420;
+const ROAD = 128;
+
+let camera = { x: 0, y: 0 };
+
+let player = {
+    x: 64,
+    y: 64,
+    angle: 0,
+    speed: 0,
+    maxSpeed: 5.2
+};
+
+let deliveries = 0;
+let finished = false;
+
+const keys = {};
+
+let currentMission = 0;
+
+// REDIMENSIONAMENTO AUTOMÁTICO
+
+function resizeGame() {
+
+    WIDTH = window.innerWidth;
+    HEIGHT = window.innerHeight;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = Math.round(WIDTH * dpr);
+    canvas.height = Math.round(HEIGHT * dpr);
+
+    canvas.style.width = WIDTH + "px";
+    canvas.style.height = HEIGHT + "px";
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    camera.x = Math.max(
+        0,
+        Math.min(WORLD - WIDTH, player.x - WIDTH / 2)
+    );
+
+    camera.y = Math.max(
+        0,
+        Math.min(WORLD - HEIGHT, player.y - HEIGHT / 2)
+    );
+}
+
+window.addEventListener("resize", resizeGame);
+window.addEventListener("orientationchange", resizeGame);
+
+resizeGame();
+
+// PONTOS DAS MISSÕES
+
+const missions = [
+    { x: 484, y: 64 },
+    { x: 484, y: 484 },
+    { x: 904, y: 484 },
+    { x: 1324, y: 484 },
+    { x: 1324, y: 904 },
+    { x: 1744, y: 904 }
+];
+
+// ELEMENTOS DA CIDADE
+
+const buildings = [];
+
+function random(seed) {
+    const value = Math.sin(seed * 127.1) * 43758.5453;
+    return value - Math.floor(value);
+}
+
+function createCity() {
+
+    buildings.length = 0;
+
+    for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+
+            const seed = row * 8 + col + 1;
+
+            const x = col * BLOCK + ROAD + 18;
+            const y = row * BLOCK + ROAD + 18;
+
+            const width = BLOCK - ROAD - 36;
+            const height = BLOCK - ROAD - 36;
+
+            const insetX = 15 + random(seed) * 35;
+            const insetY = 15 + random(seed + 50) * 35;
+
+            buildings.push({
+                x: x + insetX,
+                y: y + insetY,
+                w: width - insetX * 2,
+                h: height - insetY * 2,
+                color: [
+                    "#303a3e",
+                    "#394044",
+                    "#41494a",
+                    "#343d42",
+                    "#454b4b"
+                ][Math.floor(random(seed + 100) * 5)]
+            });
+        }
+    }
+}
+
+createCity();
+
+// CONTROLES DE TECLADO
+
+window.addEventListener("keydown", event => {
+
+    const key = event.key.toLowerCase();
+
+    if ([
+        "arrowup",
+        "arrowdown",
+        "arrowleft",
+        "arrowright",
+        " "
+    ].includes(key)) {
+        event.preventDefault();
+    }
+
+    keys[key] = true;
+});
+
+window.addEventListener("keyup", event => {
+    keys[event.key.toLowerCase()] = false;
+});
+
+window.addEventListener("blur", () => {
+    Object.keys(keys).forEach(key => keys[key] = false);
+});
+
+// CONTROLES PARA CELULAR
+
+document.querySelectorAll(".mobile-button").forEach(button => {
+
+    const key = button.dataset.key;
+
+    function press(event) {
+        event.preventDefault();
+
+        keys[key] = true;
+        button.classList.add("pressed");
+
+        if (button.setPointerCapture && event.pointerId !== undefined) {
+            button.setPointerCapture(event.pointerId);
+        }
+    }
+
+    function release(event) {
+        event.preventDefault();
+
+        keys[key] = false;
+        button.classList.remove("pressed");
+    }
+
+    button.addEventListener("pointerdown", press);
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+});
+
+// TELA CHEIA
+
+document.getElementById("fullscreen").addEventListener("click", async () => {
+
+    try {
+
+        if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+        } else {
+            await document.exitFullscreen();
+        }
+
+        resizeGame();
+
+    } catch (error) {
+        console.log("Tela cheia não disponível neste navegador.");
+    }
+});
+
+document.addEventListener("fullscreenchange", resizeGame);
+
+// COLISÃO COM PRÉDIOS
+
+function isInsideBuilding(x, y) {
+
+    return buildings.some(building => {
+
+        return (
+            x > building.x - 12 &&
+            x < building.x + building.w + 12 &&
+            y > building.y - 12 &&
+            y < building.y + building.h + 12
+        );
+    });
+}
+
+// ATUALIZAÇÃO DO JOGO
+
+function update() {
+
+    if (finished) return;
+
+    const accelerating = keys["w"] || keys["arrowup"];
+    const reversing = keys["s"] || keys["arrowdown"];
+    const left = keys["a"] || keys["arrowleft"];
+    const right = keys["d"] || keys["arrowright"];
+    const handbrake = keys[" "];
+
+    if (accelerating) {
+        player.speed += 0.13;
+    }
+
+    if (reversing) {
+        player.speed -= 0.12;
+    }
+
+    player.speed *= handbrake ? 0.91 : 0.985;
+
+    player.speed = Math.max(
+        -2.2,
+        Math.min(player.maxSpeed, player.speed)
+    );
+
+    if (Math.abs(player.speed) < 0.025) {
+        player.speed = 0;
+    }
+
+    const steeringPower =
+        Math.min(Math.abs(player.speed) / 3, 1);
+
+    if (left) {
+        player.angle -= 0.045 * steeringPower *
+            (player.speed >= 0 ? 1 : -1);
+    }
+
+    if (right) {
+        player.angle += 0.045 * steeringPower *
+            (player.speed >= 0 ? 1 : -1);
+    }
+
+    const nextX =
+        player.x + Math.cos(player.angle) * player.speed;
+
+    const nextY =
+        player.y + Math.sin(player.angle) * player.speed;
+
+    if (!isInsideBuilding(nextX, nextY)) {
+        player.x = nextX;
+        player.y = nextY;
+    } else {
+        player.speed *= -0.25;
+    }
+
+    player.x = Math.max(20, Math.min(WORLD - 20, player.x));
+    player.y = Math.max(20, Math.min(WORLD - 20, player.y));
+
+    // MISSÕES
+
+    const target = missions[currentMission];
+
+    if (target) {
+
+        const distance = Math.hypot(
+            player.x - target.x,
+            player.y - target.y
+        );
+
+        if (distance < 42) {
+
+            deliveries++;
+            currentMission++;
+
+            document.getElementById("deliveries").textContent =
+                deliveries + " / " + missions.length;
+
+            if (currentMission >= missions.length) {
+
+                finished = true;
+
+                document.getElementById("message").style.display =
+                    "block";
+
+                document.getElementById("objective").textContent =
+                    "Todas as entregas concluídas!";
+
+            } else {
+
+                document.getElementById("objective").textContent =
+                    "Dirija até o próximo ponto amarelo.";
+            }
+        }
+    }
+
+    // CÂMERA
+
+    camera.x = player.x - WIDTH / 2;
+    camera.y = player.y - HEIGHT / 2;
+
+    camera.x = Math.max(0, Math.min(WORLD - WIDTH, camera.x));
+    camera.y = Math.max(0, Math.min(WORLD - HEIGHT, camera.y));
+
+    // HUD
+
+    document.getElementById("speed").textContent =
+        Math.round(Math.abs(player.speed) * 18) + " km/h";
+}
+
+// DESENHO DA CIDADE
+
+function drawRoads() {
+
+    ctx.fillStyle = "#202a25";
+    ctx.fillRect(0, 0, WORLD, WORLD);
+
+    ctx.fillStyle = "#343b3d";
+
+    for (let i = 0; i < WORLD; i += BLOCK) {
+
+        ctx.fillRect(i, 0, ROAD, WORLD);
+        ctx.fillRect(0, i, WORLD, ROAD);
+    }
+
+    ctx.strokeStyle = "#77756a";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([18, 22]);
+
+    for (let i = 0; i < WORLD; i += BLOCK) {
+
+        ctx.beginPath();
+        ctx.moveTo(i + ROAD / 2, 0);
+        ctx.lineTo(i + ROAD / 2, WORLD);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, i + ROAD / 2);
+        ctx.lineTo(WORLD, i + ROAD / 2);
+        ctx.stroke();
+    }
+
+    ctx.setLineDash([]);
+}
+
+// DESENHO DOS PRÉDIOS
+
+function drawBuildings() {
+
+    buildings.forEach(building => {
+
+        ctx.fillStyle = "rgba(0,0,0,.35)";
+
+        ctx.fillRect(
+            building.x + 9,
+            building.y + 10,
+            building.w,
+            building.h
+        );
+
+        ctx.fillStyle = building.color;
+
+        ctx.fillRect(
+            building.x,
+            building.y,
+            building.w,
+            building.h
+        );
+
+        ctx.strokeStyle = "#586064";
+        ctx.lineWidth = 2;
+
+        ctx.strokeRect(
+            building.x,
+            building.y,
+            building.w,
+            building.h
+        );
+
+        ctx.fillStyle = "rgba(255,255,255,.055)";
+
+        ctx.fillRect(
+            building.x + 12,
+            building.y + 12,
+            building.w - 24,
+            7
+        );
+
+        ctx.fillStyle = "#252d30";
+
+        ctx.fillRect(
+            building.x + building.w * .3,
+            building.y + building.h * .3,
+            35,
+            25
+        );
+    });
+}
+
+// DESENHO DAS MISSÕES
+
+function drawMissions() {
+
+    const target = missions[currentMission];
+
+    if (!target) return;
+
+    const pulse = 1 + Math.sin(Date.now() / 180) * .12;
+
+    ctx.save();
+    ctx.translate(target.x, target.y);
+
+    ctx.fillStyle = "rgba(255,190,45,.18)";
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 38 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffbf3d";
+    ctx.lineWidth = 4;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 23 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffbf3d";
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+// DESENHO DO CARRO
+
+function drawCar() {
+
+    ctx.save();
+
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.angle);
+
+    ctx.fillStyle = "rgba(0,0,0,.4)";
+    ctx.fillRect(-17, -8, 42, 24);
+
+    // Rodas
+
+    ctx.fillStyle = "#101315";
+
+    ctx.fillRect(-12, -13, 11, 6);
+    ctx.fillRect(12, -13, 11, 6);
+    ctx.fillRect(-12, 7, 11, 6);
+    ctx.fillRect(12, 7, 11, 6);
+
+    // Carroceria
+
+    ctx.fillStyle = "#c68b28";
+    ctx.fillRect(-19, -10, 40, 20);
+
+    // Frente
+
+    ctx.fillStyle = "#e7b64f";
+    ctx.fillRect(13, -8, 7, 16);
+
+    // Vidros
+
+    ctx.fillStyle = "#263b46";
+    ctx.fillRect(-7, -8, 15, 16);
+
+    ctx.fillStyle = "#79939b";
+    ctx.fillRect(8, -7, 5, 14);
+
+    // Faróis
+
+    ctx.fillStyle = "#fff4b4";
+    ctx.fillRect(19, -8, 2, 5);
+    ctx.fillRect(19, 3, 2, 5);
+
+    // Lanternas
+
+    ctx.fillStyle = "#e74c3c";
+    ctx.fillRect(-19, -8, 2, 5);
+    ctx.fillRect(-19, 3, 2, 5);
+
+    ctx.restore();
+}
+
+// DESENHO PRINCIPAL
+
+function draw() {
+
+    ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+    ctx.save();
+
+    ctx.translate(-camera.x, -camera.y);
+
+    drawRoads();
+    drawBuildings();
+    drawMissions();
+    drawCar();
+
+    ctx.restore();
+
+    // VINHETA
+
+    const gradient = ctx.createRadialGradient(
+        WIDTH / 2,
+        HEIGHT / 2,
+        150,
+        WIDTH / 2,
+        HEIGHT / 2,
+        Math.max(WIDTH, HEIGHT) * .8
+    );
+
+    gradient.addColorStop(0, "rgba(0,0,0,0)");
+    gradient.addColorStop(1, "rgba(0,0,0,.32)");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+}
+
+// REINICIAR
+
+function restartGame() {
+
+    player.x = 64;
+    player.y = 64;
+    player.angle = 0;
+    player.speed = 0;
+
+    deliveries = 0;
+    currentMission = 0;
+    finished = false;
+
+    document.getElementById("deliveries").textContent =
+        "0 / " + missions.length;
+
+    document.getElementById("objective").textContent =
+        "Encontre o primeiro ponto amarelo.";
+
+    document.getElementById("message").style.display = "none";
+
+    Object.keys(keys).forEach(key => keys[key] = false);
+
+    document.querySelectorAll(".mobile-button").forEach(button => {
+        button.classList.remove("pressed");
+    });
+
+    camera.x = 0;
+    camera.y = 0;
+}
+
+document.getElementById("restart").addEventListener(
+    "click",
+    restartGame
+);
+
+// LOOP DO JOGO
+
+function gameLoop() {
+
+    update();
+    draw();
+
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+
+</script>
+
+</body>
+</html>
