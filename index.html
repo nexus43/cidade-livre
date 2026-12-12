@@ -3,68 +3,334 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>ZAVEN Vision AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZAVEN VISION AI</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 
 <style>
+* {
+    box-sizing: border-box;
+}
+
 body {
-    background: #10141c;
+    margin: 0;
+    padding: 25px;
+    background: #080d16;
     color: white;
-    font-family: Arial;
+    font-family: Arial, sans-serif;
     text-align: center;
 }
 
-video {
-    width: 90%;
-    max-width: 600px;
-    border: 2px solid #398cff;
-    border-radius: 10px;
+h1 {
+    color: #398cff;
+    letter-spacing: 3px;
+}
+
+.container {
+    max-width: 850px;
+    margin: auto;
+}
+
+.camera {
+    position: relative;
+    width: 100%;
+    margin-top: 20px;
+    background: #111827;
+    border: 1px solid #398cff;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+video, canvas {
+    display: block;
+    width: 100%;
+}
+
+canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
 }
 
 button {
-    padding: 12px 25px;
     background: #398cff;
     color: white;
     border: none;
+    padding: 13px 25px;
+    margin: 8px;
+    border-radius: 6px;
     cursor: pointer;
+    font-weight: bold;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+#status {
+    color: #aaa;
+    margin: 15px;
 }
 
 #alerta {
-    color: #55ff99;
-    font-size: 20px;
+    background: #111827;
+    border: 1px solid #26364d;
+    padding: 15px;
+    margin-top: 20px;
+    border-radius: 8px;
 }
+
+#objetos {
+    text-align: left;
+    margin-top: 15px;
+    line-height: 1.8;
+}
+
+.verde {
+    color: #55ff99;
+}
+
 </style>
 </head>
 
 <body>
 
+<div class="container">
+
 <h1>ZAVEN VISION AI</h1>
+
 <p>Sistema experimental de visão computacional</p>
 
-<button onclick="iniciarCamera()">Ligar câmera</button>
+<p id="status">Carregando inteligência artificial...</p>
 
-<br><br>
+<button id="ligar" onclick="iniciarCamera()" disabled>
+LIGAR CÂMERA
+</button>
 
-<video id="camera" autoplay playsinline></video>
+<button onclick="desligarCamera()">
+DESLIGAR CÂMERA
+</button>
 
-<p id="alerta">Aguardando câmera...</p>
+<div class="camera">
+
+<video id="camera" autoplay playsinline muted></video>
+
+<canvas id="canvas"></canvas>
+
+</div>
+
+<div id="alerta">
+Aguardando inicialização...
+</div>
+
+<div id="objetos">
+Nenhum objeto identificado.
+</div>
+
+</div>
 
 <script>
+
 const video = document.getElementById("camera");
+const canvas = document.getElementById("canvas");
+const contexto = canvas.getContext("2d");
+
+const status = document.getElementById("status");
 const alerta = document.getElementById("alerta");
+const objetos = document.getElementById("objetos");
+const botaoLigar = document.getElementById("ligar");
+
+let modelo = null;
+let stream = null;
+let executando = false;
+let ultimoAlerta = "";
+let ultimoTempoAlerta = 0;
+
+async function carregarIA() {
+
+    try {
+
+        status.textContent = "Carregando modelo COCO-SSD...";
+
+        await tf.ready();
+
+        modelo = await cocoSsd.load();
+
+        status.textContent = "IA carregada e pronta!";
+        status.className = "verde";
+
+        botaoLigar.disabled = false;
+
+    } catch (erro) {
+
+        status.textContent = "Erro ao carregar IA: " + erro.message;
+
+        console.error(erro);
+
+    }
+
+}
 
 async function iniciarCamera() {
+
+    if (!modelo) return;
+
     try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-            video: true
+
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: "environment"
+            },
+            audio: false
         });
 
         video.srcObject = stream;
 
-        alerta.textContent = "Câmera conectada!";
+        await video.play();
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        executando = true;
+
+        alerta.textContent = "Câmera ativa. Analisando imagens...";
+
+        detectarObjetos();
+
     } catch (erro) {
-        alerta.textContent = "Não foi possível acessar a câmera.";
+
+        alerta.textContent = "Erro na câmera: " + erro.name;
+
+        console.error(erro);
+
     }
+
 }
+
+async function detectarObjetos() {
+
+    if (!executando) return;
+
+    try {
+
+        const deteccoes = await modelo.detect(video);
+
+        contexto.clearRect(0, 0, canvas.width, canvas.height);
+
+        const encontrados = [];
+
+        for (const objeto of deteccoes) {
+
+            if (objeto.score < 0.60) continue;
+
+            const [x, y, largura, altura] = objeto.bbox;
+
+            encontrados.push(objeto);
+
+            contexto.strokeStyle = "#39ff88";
+            contexto.lineWidth = 3;
+
+            contexto.strokeRect(x, y, largura, altura);
+
+            contexto.fillStyle = "#39ff88";
+
+            contexto.font = "16px Arial";
+
+            contexto.fillText(
+                objeto.class + " " +
+                Math.round(objeto.score * 100) + "%",
+                x,
+                Math.max(y - 8, 18)
+            );
+
+        }
+
+        if (encontrados.length > 0) {
+
+            const nomes = encontrados.map(o => o.class);
+
+            alerta.innerHTML =
+                "<strong>OBJETO DETECTADO!</strong><br>" +
+                nomes.join(", ");
+
+            objetos.innerHTML = encontrados.map(o =>
+                "<div>" +
+                o.class + " — " +
+                Math.round(o.score * 100) +
+                "% de confiança</div>"
+            ).join("");
+
+            emitirAlerta(nomes);
+
+        } else {
+
+            alerta.textContent = "Nenhum objeto reconhecido.";
+
+            objetos.textContent = "Área monitorada.";
+
+        }
+
+    } catch (erro) {
+
+        console.error(erro);
+
+    }
+
+    if (executando) {
+
+        requestAnimationFrame(detectarObjetos);
+
+    }
+
+}
+
+function emitirAlerta(nomes) {
+
+    const agora = Date.now();
+
+    const identificacao = [...new Set(nomes)].sort().join(",");
+
+    if (
+        identificacao !== ultimoAlerta ||
+        agora - ultimoTempoAlerta > 5000
+    ) {
+
+        console.log("ZAVEN ALERTA:", identificacao);
+
+        ultimoAlerta = identificacao;
+        ultimoTempoAlerta = agora;
+
+    }
+
+}
+
+function desligarCamera() {
+
+    executando = false;
+
+    if (stream) {
+
+        stream.getTracks().forEach(track => track.stop());
+
+        stream = null;
+
+    }
+
+    video.srcObject = null;
+
+    contexto.clearRect(0, 0, canvas.width, canvas.height);
+
+    alerta.textContent = "Câmera desligada.";
+
+    objetos.textContent = "Monitoramento encerrado.";
+
+}
+
+carregarIA();
+
 </script>
 
 </body>
